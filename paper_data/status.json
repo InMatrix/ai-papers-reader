@@ -1545,5 +1545,21 @@
     },
     "final_report_generated": true,
     "last_updated": "2026-11-20T19:43:20"
+  },
+  "paper_metadata_2026-11-27.txt": {
+    "initial_report_generated": true,
+    "papers_summarized": {
+      "https://arxiv.org/pdf/2611.21056": true,
+      "https://arxiv.org/pdf/2611.33093": true,
+      "https://arxiv.org/pdf/2611.27112": true,
+      "https://arxiv.org/pdf/2611.21155": true,
+      "https://arxiv.org/pdf/2611.28244": false,
+      "https://arxiv.org/pdf/2611.34147": false,
+      "https://arxiv.org/pdf/2611.34852": false,
+      "https://arxiv.org/pdf/2611.34232": false,
+      "https://arxiv.org/pdf/2611.30895": false
+    },
+    "final_report_generated": true,
+    "last_updated": "2026-11-27T20:47:59"
   }
 }
