@@ -9,7 +9,7 @@ Step 1: Study the following list of research topics and their examples enclosed 
 {topics}
 </topics>
 
-Step 2: From the list of recently published AI papers enclosed in the <papers> XML tag below, identify 0 to 3 papers most relevant to each of the research topics described above, based on the the paper's title and description. Do NOT introduce new topics. 
+Step 2: From the list of recently published AI papers enclosed in the <papers> XML tag below, identify 0 to 3 papers most relevant to each of the research topics described above, based on the paper's title and description. Do NOT introduce new topics. 
 
 <papers>
 {paper_data}

@@ -1,0 +1,82 @@
+name: Preview topic matching on historical papers
+
+on:
+  workflow_dispatch:
+    inputs:
+      weeks:
+        description: 'Number of most recent weeks to preview (leave empty if using since/until)'
+        required: false
+        default: '17'
+      since:
+        description: 'Optional start date (YYYY-MM-DD)'
+        required: false
+        default: ''
+      until:
+        description: 'Optional end date (YYYY-MM-DD)'
+        required: false
+        default: ''
+      topics:
+        description: 'Path to topics YAML file'
+        required: false
+        default: 'prompts/_topics.yaml'
+  pull_request:
+    paths:
+      - 'prompts/**'
+      - 'src/preview_topic.py'
+      - '.github/workflows/preview_topic.yml'
+
+jobs:
+  preview-topic:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Request GitHub OIDC tokens for Claude Workload Identity Federation
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install dependencies
+      run: pip install -r requirements.txt
+
+    - name: Run topic preview
+      env:
+        GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        # Claude authenticates through Workload Identity Federation instead of
+        # an API key. These IDs are not secrets; src/llm_client.py exchanges a
+        # fresh GitHub OIDC token whenever the SDK needs an access token.
+        ANTHROPIC_FEDERATION_RULE_ID: fdrl_011thMZ1CGGLDjvP6NcPiX9r
+        ANTHROPIC_ORGANIZATION_ID: 1f5898ef-ac07-48e7-8120-e308d43a5754
+        ANTHROPIC_SERVICE_ACCOUNT_ID: svac_018ZDoRGuv3WDuoxjEQsxrxX
+        ANTHROPIC_WORKSPACE_ID: wrkspc_01DDZaHJQvZN2j41yiF2zKRk
+        INPUT_WEEKS: ${{ inputs.weeks }}
+        INPUT_SINCE: ${{ inputs.since }}
+        INPUT_UNTIL: ${{ inputs.until }}
+        INPUT_TOPICS: ${{ inputs.topics }}
+      run: |
+        args=(--topics "${INPUT_TOPICS:-prompts/_topics.yaml}" --output preview_report.md)
+        if [ -n "$INPUT_SINCE" ]; then
+          args+=(--since "$INPUT_SINCE")
+        fi
+        if [ -n "$INPUT_UNTIL" ]; then
+          args+=(--until "$INPUT_UNTIL")
+        fi
+        if [ -n "$INPUT_WEEKS" ]; then
+          args+=(--weeks "$INPUT_WEEKS")
+        elif [ -z "$INPUT_SINCE" ] && [ -z "$INPUT_UNTIL" ]; then
+          args+=(--weeks 17)
+        fi
+        python src/preview_topic.py "${args[@]}"
+        cat preview_report.md
+        {
+          echo "# Topic Preview Report"
+          echo ""
+          cat preview_report.md
+        } >> "$GITHUB_STEP_SUMMARY"
