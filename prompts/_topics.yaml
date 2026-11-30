@@ -93,9 +93,15 @@
       property-based testing) when they support human auditability, trust, or
       reliable delegation
     Prefer papers that connect formal methods to agentic systems and/or the human
-    factors of specifying, verifying, and overseeing agents. Deprioritize pure
-    mathematical theorem-proving benchmarks or RL post-training for proof search
-    without agentic or human-interaction contributions, robotics/control papers
-    using temporal logic solely for low-level motion planning, and theoretical ML
-    papers that use "formal" only to mean mathematical notation rather than
-    executable specifications or verification.
+    factors of specifying, verifying, and overseeing agents; return 0 papers for
+    a week rather than stretching to partial or tangential fits. Deprioritize:
+    - Pure mathematical theorem-proving benchmarks or RL post-training for proof
+      search without agentic or human-interaction contributions
+    - RLVR / verifiable-reward benchmarks or environment generators that do not
+      center on formal specifications, contracts, or human oversight
+    - Statistical/conformal certification or mechanistic-interpretability audits
+      that do not use formal specifications or symbolic/program verification
+    - Constrained-decoding or schema-only inference efficiency methods
+    - Robotics/control papers using temporal logic solely for motion planning
+    - Theoretical ML papers that use "formal" only to mean mathematical notation
+      rather than executable specifications or verification
