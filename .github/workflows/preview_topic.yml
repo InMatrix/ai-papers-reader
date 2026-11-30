@@ -32,6 +32,7 @@ jobs:
     permissions:
       contents: read
       id-token: write # Request GitHub OIDC tokens for Claude Workload Identity Federation
+      pull-requests: write # Post the preview report on the PR
 
     steps:
     - name: Checkout repository
@@ -80,3 +81,44 @@ jobs:
           echo ""
           cat preview_report.md
         } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Post preview report to PR
+      if: github.event_name == 'pull_request'
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        python - <<'PY'
+        import re
+        from pathlib import Path
+
+        report = Path("preview_report.md").read_text()
+        sections = re.split(r"(?m)^(?=## )", report.strip())
+        sections = [s.strip() for s in sections if s.strip()]
+
+        summary_lines = ["## Topic Preview Backtest Summary", ""]
+        for s in sections:
+            m = re.match(r"^## (.+)\n\((\d+) match\(es\) across selected weeks\)", s)
+            if m:
+                summary_lines.append(f"- **{m.group(1)}**: {m.group(2)} match(es)")
+        summary_block = "\n".join(summary_lines) + "\n\n---\n\n"
+
+        max_len = 58000
+        chunks = []
+        current = summary_block
+        for s in sections:
+            addition = s + "\n\n"
+            if len(current) + len(addition) > max_len and current != summary_block:
+                chunks.append(current.strip())
+                current = "## Topic Preview Backtest Report (cont.)\n\n" + addition
+            else:
+                current += addition
+        if current.strip():
+            chunks.append(current.strip())
+
+        for idx, chunk in enumerate(chunks, 1):
+            Path(f"pr_comment_{idx}.md").write_text(chunk)
+        PY
+        for f in pr_comment_*.md; do
+          gh pr comment "$PR_NUMBER" --body-file "$f"
+        done
