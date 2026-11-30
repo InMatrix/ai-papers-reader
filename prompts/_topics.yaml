@@ -64,3 +64,44 @@
     - Risks and limits of replacing humans with simulated users in evaluation
     Prefer papers whose contribution centers on simulating users or human feedback,
     not papers that only mention personas casually.
+
+- topic: Formal Methods for Agents
+  description: |
+    Research applying formal methods—such as formal specifications, machine-checked
+    contracts, type systems, static analysis, model checking, theorem proving,
+    SMT/symbolic verification, or neuro-symbolic policy enforcement—to AI agents
+    (coding, tool-using, workflow, or reasoning agents). Prefer work that addresses
+    the human factors of using formal methods with agents: how people author,
+    review, trust, debug, and evolve formal specifications or policies; how formal
+    verification changes human oversight and code/trajectory review; and where
+    specification gaps, faithfulness failures, or usability bottlenecks arise.
+    Relevant work includes:
+    - Authoring, refining, or auditing formal specifications, invariants, or runtime
+      contracts for agents, including compiling natural-language policies or intent
+      into checkable constraints and detecting unfaithful autoformalization
+    - Interactive human-agent workflows with proof assistants, verifiers, or
+      specification-first protocols (e.g., co-formalization, mixed-initiative spec
+      or proof repair, replacing manual code review with specification auditing)
+    - Human-centered interpretability of formal verdicts: surfacing counterexamples,
+      predicate traces, compiler diagnostics, or machine-checked evidence so people
+      can understand why an agent was blocked, repaired, or certified
+    - Empirical studies and failure analyses comparing formal gates/contracts
+      against informal rules or prompts in agentic workflows, including false
+      completion, specification drift, and human oversight burden
+    - Formal safety, conformance, or verification frameworks for agents (runtime
+      contracts, typed agent programs, verified synthesis, executable verifiers,
+      property-based testing) when they support human auditability, trust, or
+      reliable delegation
+    Prefer papers that connect formal methods to agentic systems and/or the human
+    factors of specifying, verifying, and overseeing agents; return 0 papers for
+    a week rather than stretching to partial or tangential fits. Deprioritize:
+    - Pure mathematical theorem-proving benchmarks or RL post-training for proof
+      search without agentic or human-interaction contributions
+    - RLVR / verifiable-reward benchmarks or environment generators that do not
+      center on formal specifications, contracts, or human oversight
+    - Statistical/conformal certification or mechanistic-interpretability audits
+      that do not use formal specifications or symbolic/program verification
+    - Constrained-decoding or schema-only inference efficiency methods
+    - Robotics/control papers using temporal logic solely for motion planning
+    - Theoretical ML papers that use "formal" only to mean mathematical notation
+      rather than executable specifications or verification

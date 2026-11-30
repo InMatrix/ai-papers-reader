@@ -1,4 +1,5 @@
 import os
+import re
 import argparse
 import json
 import yaml
@@ -225,6 +226,16 @@ def generate_report(
         temperature=0.7,
     )
     response_json = parse_model_response(response_text)
+
+    # Defensively strip leading list numbers (e.g. "6. Formal Methods for Agents")
+    # if the model echoed the numbered prefix from inflate_prompt().
+    canonical_topics = {t["topic"] for t in topics}
+    for topic in response_json:
+        name = topic.get("topic")
+        if isinstance(name, str) and name not in canonical_topics:
+            stripped = re.sub(r"^\d+\.\s*", "", name).strip()
+            if stripped in canonical_topics:
+                topic["topic"] = stripped
 
     # helper to generate and save markdown
     def save_markdown(data):

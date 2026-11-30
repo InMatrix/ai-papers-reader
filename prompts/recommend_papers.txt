@@ -9,13 +9,13 @@ Step 1: Study the following list of research topics and their examples enclosed 
 {topics}
 </topics>
 
-Step 2: From the list of recently published AI papers enclosed in the <papers> XML tag below, identify 0 to 3 papers most relevant to each of the research topics described above, based on the the paper's title and description. Do NOT introduce new topics. 
+Step 2: From the list of recently published AI papers enclosed in the <papers> XML tag below, identify 0 to 3 papers most relevant to each of the research topics described above, based on the paper's title and description. Do NOT introduce new topics. 
 
 <papers>
 {paper_data}
 </papers>
 
-Step 3: Generate your recommendations in JSON format. Each element at the top-level of the JSON object is a topic and a list of papers most relevant to that topic. Within a list of papers, each element is a paper object including the paper's title, url, and an explanation about why it's relevant to the topic in about 100 words.
+Step 3: Generate your recommendations in JSON format. Each element at the top-level of the JSON object is a topic and a list of papers most relevant to that topic. Set each 'topic' value to the exact topic name from <topics> without any leading number (e.g., "Harness Engineering", not "2. Harness Engineering"). Within a list of papers, each element is a paper object including the paper's title, url, and an explanation about why it's relevant to the topic in about 100 words.
 
 Use this JSON schema:
 
