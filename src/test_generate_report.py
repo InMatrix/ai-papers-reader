@@ -218,6 +218,17 @@ listed_under_both_topics = [
     {"topic": "Topic 2", "papers": [shared_paper]}
 ]
 
+def _minimal_pdf_bytes():
+    from io import BytesIO
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=612, height=792)
+    output = BytesIO()
+    writer.write(output)
+    return output.getvalue()
+
+
 def run_report_on_real_files(tmp_path, monkeypatch, recommendations, relevance_scores):
     # Only the LLM and the PDF download are faked, so the summary files, the
     # report, and status.json are the real ones. Returns the summarizer's mock.
@@ -228,7 +239,7 @@ def run_report_on_real_files(tmp_path, monkeypatch, recommendations, relevance_s
     mock_client.models.generate_content.return_value = MockModelResponse(json.dumps(recommendations))
     topics = [{"topic": item["topic"], "description": item["topic"]} for item in recommendations]
 
-    with patch('generate_report.summarize_pdf.download_pdf', return_value=b"pdf"), \
+    with patch('generate_report.summarize_pdf.download_pdf', return_value=_minimal_pdf_bytes()), \
          patch('generate_report.summarize_pdf.summarize_pdf', return_value="# Title\nSummary") as mock_summarize_pdf, \
          patch('generate_report.is_relevant', side_effect=relevance_scores):
         generate_report(

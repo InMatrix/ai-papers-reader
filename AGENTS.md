@@ -12,7 +12,7 @@ AI Papers Reader is an AI agent that automatically generates weekly digests of A
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env
 # Edit .env with the API key for the provider in config.yaml.
 ```
@@ -24,8 +24,9 @@ bash src/fetch_generate_publish.sh
 
 ### Run Tests
 ```bash
-python src/test_generate_report.py
-python src/test_summarize_pdf.py
+pytest
+# Deeper deterministic property-based fuzzing (used in CI):
+pytest --hypothesis-profile=ci
 ```
 
 ## Architecture
@@ -54,12 +55,20 @@ Data flow:
 - **PDF limits**: `config.yaml` controls `llm_timeout_seconds`, the PDF `max_pages`, `max_bytes`, download timeouts/retries, and section-aware extraction/page backtracking before configurable References/Bibliography headings for oversized PDFs. Claude always receives only the main text, through the page with the References heading, regardless of size. On every provider, a paper whose main text exceeds `max_main_text_pages` is summarized from an excerpt, its first pages plus its last `main_text_tail_pages`, with a note below the summary's title
 - **Python Version**: 3.12
 
+## Testing
+
+- **Prefer Hypothesis property-based tests** (`src/test_properties_*.py`) for pure transformations, parsing/formatting, PDF preprocessing, filtering, accounting, and stateful workflows (`RuleBasedStateMachine`).
+- **Choose real properties over mirrored oracles:** favor round-trips, idempotence, commutativity/invariance, structural induction, postcondition/maximality checks, and genuinely simpler in-memory models. Avoid writing "oracles" that re-implement the same logic or read the same production constants (e.g., `CLAUDE_PRICES`).
+- **Keep example-based unit tests** (`src/test_<module>.py`) for SDK/HTTP wire contracts, hardcoded constant locks (e.g., list prices), concrete bug-repro regressions (e.g., pypdf indirect `/MediaBox` links), and CLI/shell wiring.
+- Hypothesis profiles (`fast`, `default`, `ci`) are configured in `src/conftest.py`; CI runs `pytest --hypothesis-profile=ci` via `.github/workflows/tests.yml`.
+
 ## CI/CD
 
 GitHub Actions workflows in `.github/workflows/`:
+- `tests.yml` - Runs `pytest --hypothesis-profile=ci` on pushes to `main` and pull requests
 - `fetch_generate_publish.yml` - Weekly automation (Fridays at 12:00 UTC / 20:00 Beijing time)
 - `retrigger_reports.yml` - Manual trigger to retry failed paper processing
 
-Both workflows use the provider and model committed in `config.yaml`. Gemini and DeepSeek use the corresponding repository secret. Claude uses Workload Identity Federation instead: the jobs grant `id-token: write` and set the non-secret `ANTHROPIC_*` IDs, and `llm_client.py` fetches a fresh GitHub OIDC token for every token exchange because each token expires in about five minutes and can be exchanged only once.
+Both pipeline workflows use the provider and model committed in `config.yaml`. Gemini and DeepSeek use the corresponding repository secret. Claude uses Workload Identity Federation instead: the jobs grant `id-token: write` and set the non-secret `ANTHROPIC_*` IDs, and `llm_client.py` fetches a fresh GitHub OIDC token for every token exchange because each token expires in about five minutes and can be exchanged only once.
 
 A run is marked as failed when a pipeline step fails or a paper cannot be summarized (`generate_report.py` exits non-zero after saving the report, and leaves the week unfinished in `status.json` so the retrigger workflow redoes it). The commit step still runs unless the run is cancelled, so the fetched metadata and any finished reports are pushed first. Claude runs print their token usage and an estimated cost, from the list prices in `CLAUDE_PRICES` in `llm_client.py`, and add the same line to the GitHub job summary.

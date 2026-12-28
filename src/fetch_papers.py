@@ -22,19 +22,31 @@ def get_daily_papers_metadata():
 
     return all_papers
 
-# save metadata to variable
-papers_metadata = get_daily_papers_metadata()
+def format_papers_metadata(papers_metadata):
+    """Format fetched Hugging Face daily papers into the text metadata format."""
+    lines = []
+    for paper in papers_metadata:
+        lines.append(f"Title: {paper['title']}\n")
+        lines.append(f"PDF: https://arxiv.org/pdf/{paper['paper']['id']}\n")
+        summary = paper['paper']['summary'].replace('\n', ' ')
+        lines.append(f"Summary: {summary}\n")
+        lines.append("---\n")
+    return "".join(lines)
 
-# Get the current date
-current_date = datetime.datetime.now().strftime('%Y-%m-%d')
 
-# save the paper metadata to a file with the current date in the filename
-filename = f'paper_data/paper_metadata_{current_date}.txt'
-with open(filename, 'w') as file:
-  for paper in papers_metadata:
-    file.write(f"Title: {paper['title']}\n")
-    file.write(f"PDF: https://arxiv.org/pdf/{paper['paper']['id']}\n")
-    summary = paper['paper']['summary'].replace('\n', ' ')
-    file.write(f"Summary: {summary}\n")
-    file.write("---\n")
-print(f"Papers metadata fetched and saved to: {filename}")
+def main():
+    # save metadata to variable
+    papers_metadata = get_daily_papers_metadata()
+
+    # Get the current date
+    current_date = datetime.datetime.now().strftime('%Y-%m-%d')
+
+    # save the paper metadata to a file with the current date in the filename
+    filename = f'paper_data/paper_metadata_{current_date}.txt'
+    with open(filename, 'w') as file:
+        file.write(format_papers_metadata(papers_metadata))
+    print(f"Papers metadata fetched and saved to: {filename}")
+
+
+if __name__ == "__main__":
+    main()

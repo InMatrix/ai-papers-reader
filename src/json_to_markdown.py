@@ -1,5 +1,6 @@
 import json
 import argparse
+import os
 from typing import Dict, List, Any
 
 def json_to_markdown(data: List[Dict[str, Any]], date: str) -> str:
@@ -28,7 +29,7 @@ def json_to_markdown(data: List[Dict[str, Any]], date: str) -> str:
     return markdown
 
 def convert_file(input_file: str, output_file: str) -> None:
-    date: str = input_file.split('_')[-1].split('.')[0]
+    date: str = os.path.basename(input_file).split('_')[-1].split('.')[0]
 
     with open(input_file, 'r') as f:
         data = json.load(f)

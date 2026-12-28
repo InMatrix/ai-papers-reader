@@ -75,9 +75,11 @@ def clean_markdown_blocks(text):
     Returns:
     str: The text with markdown code block markers removed.
     """
-    # Remove ```markdown at the start and ``` at the end if they exist
-    text = re.sub(r'^```markdown\s*\n', '', text)
-    text = re.sub(r'\n```\s*$', '', text)
+    # Remove ```markdown at the start and a matching ``` at the end if present
+    match = re.match(r'^```markdown[ \t]*\n', text)
+    if match:
+        text = text[match.end():]
+        text = re.sub(r'\n```[ \t]*$', '', text)
     return text
 
 def upload_file_with_retry(file_path, display_name, max_retries=5, initial_delay=1, client=None):
@@ -246,7 +248,7 @@ def add_front_matter(summary, summary_path):
     # Extract the title from the first line of the summary
     title_line = summary.split('\n', 1)[0]
 
-    summary = summary.replace(title_line, '')
+    summary = summary.replace(title_line, '', 1)
     # Remove all the leading or trailing '#', '*' and whitespace
     title = title_line.strip('#* ')
     
