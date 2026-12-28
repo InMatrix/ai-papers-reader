@@ -197,8 +197,11 @@ def inflate_prompt(
         ]
     )
 
-    prompt = prompt_template.replace("{paper_data}", paper_data).replace(
-        "{topics}", topics_str
+    replacements = {"{paper_data}": paper_data, "{topics}": topics_str}
+    prompt = re.sub(
+        r"\{paper_data\}|\{topics\}",
+        lambda match: replacements[match.group(0)],
+        prompt_template,
     )
     return prompt, topics
 
@@ -369,7 +372,7 @@ def report_api_spend(date_string, provider, model):
 
 
 def extract_date_from_paper_data_path(paper_data_path):
-    return paper_data_path.split("_")[-1].split(".")[0]
+    return os.path.basename(paper_data_path).split("_")[-1].split(".")[0]
 
 
 def get_most_recent_file(directory):

@@ -11,3 +11,9 @@ _site/
 
 # Temporary local walkthroughs and other scratch artifacts
 tmp/
+
+# Python test caches and virtual environments
+.venv/
+.pytest_cache/
+.hypothesis/
+__pycache__/

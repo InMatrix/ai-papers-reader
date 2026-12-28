@@ -75,7 +75,10 @@ def list_paper_metadata_files(
         match = PAPER_METADATA_RE.match(path.name)
         if not match:
             continue
-        file_date = datetime.strptime(match.group(1), "%Y-%m-%d").date()
+        try:
+            file_date = datetime.strptime(match.group(1), "%Y-%m-%d").date()
+        except ValueError:
+            continue
         if since_date is not None and file_date < since_date:
             continue
         if until_date is not None and file_date > until_date:

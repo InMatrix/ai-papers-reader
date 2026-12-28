@@ -75,9 +75,11 @@ def clean_markdown_blocks(text):
     Returns:
     str: The text with markdown code block markers removed.
     """
-    # Remove ```markdown at the start and ``` at the end if they exist
-    text = re.sub(r'^```markdown\s*\n', '', text)
-    text = re.sub(r'\n```\s*$', '', text)
+    # Remove ```markdown at the start and a matching ``` at the end if present
+    match = re.match(r'^```markdown[ \t]*\r?\n', text)
+    if match:
+        text = text[match.end():]
+        text = re.sub(r'\r?\n```\s*\Z', '', text)
     return text
 
 def upload_file_with_retry(file_path, display_name, max_retries=5, initial_delay=1, client=None):
@@ -228,7 +230,9 @@ def add_excerpt_note(summary, excerpt):
     Returns:
     str: The summary with the note added.
     """
+    summary = re.sub(r'^(?:[ \t]*\r?\n)+', '', summary)
     title, _, story = summary.partition('\n')
+    title = title.rstrip('\r')
     note = f"*This summary is based on an excerpt of a long paper: {excerpt}.*"
     return f"{title}\n\n{note}\n\n{story.lstrip()}"
 
@@ -243,12 +247,14 @@ def add_front_matter(summary, summary_path):
     Returns:
     str: The summary with added front matter.
     """
+    # Drop any leading blank lines so the first non-blank line becomes the title
+    summary = re.sub(r'^(?:[ \t]*\r?\n)+', '', summary)
     # Extract the title from the first line of the summary
     title_line = summary.split('\n', 1)[0]
 
-    summary = summary.replace(title_line, '')
+    summary = summary.replace(title_line, '', 1)
     # Remove all the leading or trailing '#', '*' and whitespace
-    title = title_line.strip('#* ')
+    title = title_line.strip('#* \t\r')
     
     # Replace colons in the title with the HTML entity &#58;
     title = title.replace(':', '&#58;')
