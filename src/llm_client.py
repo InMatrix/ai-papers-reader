@@ -67,7 +67,16 @@ def load_config(config_path=None):
 
 def resolve_provider(provider=None, config=None):
     config = config if config is not None else load_config()
-    provider = (provider or config.get("provider") or "gemini").lower()
+    if provider is None:
+        provider = config.get("provider")
+        if provider is None:
+            provider = "gemini"
+    if not isinstance(provider, str):
+        supported = ", ".join(DEFAULT_MODELS)
+        raise ValueError(
+            f"Unsupported LLM provider {provider!r}. Choose one of: {supported}"
+        )
+    provider = provider.lower()
     if provider not in DEFAULT_MODELS:
         supported = ", ".join(DEFAULT_MODELS)
         raise ValueError(f"Unsupported LLM provider '{provider}'. Choose one of: {supported}")
@@ -81,9 +90,14 @@ def resolve_model(provider, model=None, config=None):
         return model
 
     configured_model = config.get("model")
-    configured_provider = str(config.get("provider") or "").lower()
+    raw_configured_provider = config.get("provider")
+    configured_provider = (
+        raw_configured_provider.lower()
+        if isinstance(raw_configured_provider, str)
+        else ""
+    )
     if configured_model and (
-        not configured_provider or configured_provider == provider
+        raw_configured_provider is None or configured_provider == provider
     ):
         return configured_model
     return DEFAULT_MODELS[provider]

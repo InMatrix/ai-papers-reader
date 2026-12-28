@@ -184,22 +184,36 @@ def test_json_to_markdown_structural_induction(left, right, date_str):
 #    Patterns: "There and back again", "Idempotence", "Some things never change"
 # ---------------------------------------------------------------------------
 
-@given(
-    body=st.text(
-        alphabet=st.characters(whitelist_categories=("L", "N", "P", "S", "Zs"), blacklist_characters="\r"),
-        min_size=0,
-        max_size=120,
-    ).filter(lambda s: not s.startswith("```markdown") and not re.search(r"\n```\s*$", s)),
-    open_ws=st.text(alphabet=" \t", max_size=4),
-    close_ws=st.text(alphabet=" \t", max_size=4),
+_MD_LINE_CHARS = st.characters(
+    whitelist_categories=("L", "N", "P", "S", "Zs"),
+    blacklist_characters="\r\n",
 )
-def test_clean_markdown_blocks_round_trip_and_idempotence(body, open_ws, close_ws):
+
+
+@given(
+    body_lines=st.lists(
+        st.text(alphabet=_MD_LINE_CHARS, min_size=0, max_size=40),
+        min_size=1,
+        max_size=6,
+    ),
+    newline=st.sampled_from(["\n", "\r\n"]),
+    open_ws=st.text(alphabet=" \t", max_size=4),
+    close_ws=st.text(alphabet=" \t\r\n", max_size=6),
+)
+def test_clean_markdown_blocks_round_trip_and_idempotence(
+    body_lines, newline, open_ws, close_ws
+):
     """There and back again + Idempotence:
 
-    Wrapping markdown in ```markdown ... ``` and cleaning recovers the exact
-    body, and cleaning a second time is a no-op.
+    Wrapping arbitrary multiline markdown (including blank lines) in LF or CRLF
+    ```markdown ... ``` fences—even with trailing whitespace or blank lines
+    after the closing fence—recovers the exact body, and cleaning twice is a no-op.
     """
-    wrapped = f"```markdown{open_ws}\n{body}\n```{close_ws}"
+    body = newline.join(body_lines)
+    assume(not body.startswith("```markdown"))
+    assume(not re.search(r"\r?\n```\s*\Z", body))
+
+    wrapped = f"```markdown{open_ws}{newline}{body}{newline}```{close_ws}"
     cleaned = summarize_pdf.clean_markdown_blocks(wrapped)
 
     assert cleaned == body
@@ -214,11 +228,76 @@ def test_clean_markdown_blocks_round_trip_and_idempotence(body, open_ws, close_w
     ).filter(lambda s: not s.startswith("```markdown")),
     lang=st.sampled_from(["python", "json", "bash", ""]),
     code=st.text(alphabet="abcdefghijklmnopqrstuvwxyz0123456789_ =()", min_size=1, max_size=40),
+    newline=st.sampled_from(["\n", "\r\n"]),
+    trailing_ws=st.text(alphabet=" \t\r\n", max_size=4),
 )
-def test_clean_markdown_blocks_preserves_trailing_fenced_code_blocks(prose, lang, code):
+def test_clean_markdown_blocks_preserves_trailing_fenced_code_blocks(
+    prose, lang, code, newline, trailing_ws
+):
     """Invariant: Plain markdown ending in a legitimate fenced code block is never corrupted."""
-    doc = f"{prose}\n```{lang}\n{code}\n```"
+    doc = f"{prose}{newline}```{lang}{newline}{code}{newline}```{trailing_ws}"
     assert summarize_pdf.clean_markdown_blocks(doc) == doc
+
+
+@given(
+    title_core=st.text(
+        alphabet="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :-_/",
+        min_size=1,
+        max_size=40,
+    ).map(lambda s: s.strip("#* \t")).filter(bool),
+    body_lines=st.lists(
+        st.text(
+            alphabet="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,:;!?-",
+            min_size=1,
+            max_size=50,
+        ).map(str.strip).filter(lambda s: bool(s) and s != "---"),
+        min_size=1,
+        max_size=4,
+    ),
+    leading_blank_lines=st.lists(st.text(alphabet=" \t", max_size=3), min_size=0, max_size=3),
+    newline=st.sampled_from(["\n", "\r\n"]),
+    close_ws=st.text(alphabet=" \t\r\n", max_size=5),
+    excerpt=st.one_of(
+        st.none(),
+        st.just("the first 25 and last 5 of its 79 main-text pages"),
+    ),
+    date_str=_ISO_DATE,
+    arxiv_id=_ARXIV_ID,
+)
+def test_clean_markdown_blocks_to_add_front_matter_extracts_non_empty_title(
+    title_core,
+    body_lines,
+    leading_blank_lines,
+    newline,
+    close_ws,
+    excerpt,
+    date_str,
+    arxiv_id,
+):
+    """Different paths, same destination + Invariant (end-to-end cleanup -> front matter):
+
+    Wrapping a summary in ```markdown fences with arbitrary leading blank lines,
+    LF/CRLF endings, and trailing blank lines produces the exact same non-empty
+    front-matter title and body as a clean summary without fences or blank lines.
+    """
+    body_lf = "\n\n".join(body_lines)
+    body_nl = f"{newline}{newline}".join(body_lines)
+    leading = "".join(f"{ws}{newline}" for ws in leading_blank_lines)
+    fenced = f"```markdown{newline}{leading}# {title_core}{newline}{newline}{body_nl}{newline}```{close_ws}"
+    plain = f"# {title_core}\n\n{body_lf}"
+    summary_path = f"docs/{date_str}/{arxiv_id}.md"
+
+    cleaned = summarize_pdf.clean_markdown_blocks(fenced)
+    if excerpt:
+        cleaned = summarize_pdf.add_excerpt_note(cleaned, excerpt)
+        plain = summarize_pdf.add_excerpt_note(plain, excerpt)
+
+    post_from_fenced = frontmatter.loads(summarize_pdf.add_front_matter(cleaned, summary_path))
+    post_from_plain = frontmatter.loads(summarize_pdf.add_front_matter(plain, summary_path))
+
+    assert post_from_fenced.metadata["title"] == title_core.replace(":", "&#58;")
+    assert post_from_fenced.metadata == post_from_plain.metadata
+    assert post_from_fenced.content.replace("\r\n", "\n") == post_from_plain.content
 
 
 @given(

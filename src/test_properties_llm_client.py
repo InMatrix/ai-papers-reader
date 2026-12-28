@@ -112,21 +112,30 @@ def test_resolve_provider_case_invariant_and_idempotent(provider, cfg_provider, 
     assert llm_client.resolve_provider(resolved, config=config) == resolved
 
 
-@given(
-    bad_provider=st.text(min_size=1, max_size=30).filter(
+_INVALID_PROVIDER = st.one_of(
+    st.text(min_size=0, max_size=30).filter(
         lambda s: s.lower() not in llm_client.DEFAULT_MODELS
-    )
+    ),
+    st.sampled_from([False, True, 0, 1, -1, [], {}]),
 )
-def test_resolve_provider_rejects_arbitrary_unknown_providers(bad_provider):
-    """Invariant: Every non-supported non-empty provider name raises ValueError."""
+
+
+@given(bad_provider=_INVALID_PROVIDER)
+def test_resolve_provider_rejects_invalid_and_falsy_providers(bad_provider):
+    """Invariant: Every non-None invalid provider (including '', False, 0, [])
+    raises ValueError whether passed directly or via config.yaml—never silently
+    defaulting to gemini.
+    """
     with pytest.raises(ValueError, match="Unsupported LLM provider"):
         llm_client.resolve_provider(bad_provider, config={})
+    with pytest.raises(ValueError, match="Unsupported LLM provider"):
+        llm_client.resolve_provider(None, config={"provider": bad_provider})
 
 
 @given(
     provider=VALID_PROVIDERS,
     explicit_model=st.one_of(st.none(), NON_EMPTY_MODEL_NAME),
-    cfg_provider=st.one_of(st.none(), VALID_PROVIDERS),
+    cfg_provider=st.one_of(st.none(), VALID_PROVIDERS, st.sampled_from(["", False])),
     cfg_model=st.one_of(st.none(), NON_EMPTY_MODEL_NAME),
 )
 def test_resolve_model_precedence_and_idempotence(
@@ -136,7 +145,8 @@ def test_resolve_model_precedence_and_idempotence(
 
     1. Explicit model always wins regardless of config.
     2. Without explicit model, config['model'] is used iff config['provider']
-       matches or is absent; otherwise DEFAULT_MODELS[provider] is used.
+       matches or is absent/None; mismatched or falsy invalid config['provider']
+       falls back to DEFAULT_MODELS[provider].
     3. Resolving again with the resolved model is idempotent.
     """
     config = {}
