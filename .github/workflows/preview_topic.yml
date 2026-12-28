@@ -20,10 +20,11 @@ on:
         required: false
         default: 'prompts/_topics.yaml'
   pull_request:
+    # Only run on PRs that change topic definitions or the paper-selection prompt.
+    # Use workflow_dispatch to manually test changes to preview_topic.py or this workflow.
     paths:
-      - 'prompts/**'
-      - 'src/preview_topic.py'
-      - '.github/workflows/preview_topic.yml'
+      - 'prompts/_topics.yaml'
+      - 'prompts/recommend_papers.txt'
 
 jobs:
   preview-topic:
